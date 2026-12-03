@@ -1,59 +1,220 @@
+
 package school.sptech;
 
-import school.sptech.exception.ClassificacaoIncompativelException;
+import school.sptech.repository.NintendoDAO;
 
+import java.sql.SQLException;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Locale;
+import java.util.Scanner;
 
 public class Main {
 
-  private static String moeda(Double valor) {
-    return String.format(Locale.forLanguageTag("pt-BR"), "R$ %.2f", valor);
-  }
+  private static final Scanner scanner = new Scanner(System.in);
+  private static final NintendoDAO dao = new NintendoDAO();
 
   public static void main(String[] args) {
-    // Valores e classificações fictícios, apenas para demonstração
-    Loja loja = new Loja("Nintendo Store Demo", "12345678000199");
 
-    Console switchConsole = new Console("Nintendo Switch OLED", 2500.0, "OLED", 64);
-    Jogo mario = new Jogo("Mario Kart 8 Deluxe", 300.0, Genero.CORRIDA, ClassificacaoIndicativa.LIVRE, true);
-    Jogo zelda = new Jogo("The Legend of Zelda", 350.0, Genero.AVENTURA, ClassificacaoIndicativa.ANOS_12, false);
-    Jogo adulto = new Jogo("Jogo para maiores", 280.0, Genero.RPG, ClassificacaoIndicativa.ANOS_18, true);
-    Acessorio controle = new Acessorio("Pro Controller", 450.0, "Nintendo Switch");
+    int opcao;
 
-    Cliente ana = new Cliente("Ana Souza", "11122233344", LocalDate.of(2000, 5, 10));
-    Cliente leo = new Cliente("Leo Lima", "55566677788", LocalDate.now().minusYears(13));
+    do {
+      System.out.println("\n================================");
+      System.out.println("       NINTENDO STORE");
+      System.out.println("================================");
+      System.out.println("1 - Cadastrar cliente");
+      System.out.println("2 - Cadastrar console");
+      System.out.println("3 - Cadastrar jogo");
+      System.out.println("4 - Cadastrar acessório");
+      System.out.println("5 - Cadastrar pedido");
+      System.out.println("0 - Sair");
+      System.out.println("================================");
+      System.out.print("Escolha uma opção: ");
 
-    loja.registrarPedido(switchConsole, ana, 1);
-    loja.registrarPedido(mario, ana, 3);
-    loja.registrarPedido(zelda, leo, 1);
-    loja.registrarPedido(controle, ana, 2);
+      opcao = lerInteiro();
 
-    try {
-      loja.registrarPedido(adulto, leo, 1);
-    } catch (ClassificacaoIncompativelException e) {
-      System.out.println("Pedido recusado: " + e.getMessage());
-    }
+      try {
+        switch (opcao) {
 
-    System.out.println("\n=== Pedidos da loja (polimorfismo em ação) ===");
-    for (Pedido pedido : loja.getPedidos()) {
-      System.out.println(pedido.getProduto().getNome() + " x" + pedido.getQuantidade()
-          + " | preço final: " + moeda(pedido.calcularPrecoFinal())
-          + " | desconto: " + moeda(pedido.calcularDesconto())
-          + " | líquido: " + moeda(pedido.calcularValorLiquido()));
-    }
+          case 1:
+            cadastrarCliente();
+            break;
 
-    System.out.println("\n=== Consultas ===");
-    System.out.println("Faturamento total: " + moeda(loja.calcularFaturamentoTotal()));
-    System.out.println("Total gasto por Ana: " + moeda(loja.calcularTotalGasto(ana.getCpf())));
-    List<Pedido> jogos = loja.buscarPedidosDeJogos();
-    System.out.println("Pedidos de jogos: " + jogos.size());
+          case 2:
+            cadastrarConsole();
+            break;
 
-    System.out.println("\n=== Enums ===");
+          case 3:
+            cadastrarJogo();
+            break;
+
+          case 4:
+            cadastrarAcessorio();
+            break;
+
+          case 5:
+            cadastrarPedido();
+            break;
+
+          case 0:
+            System.out.println("Obrigado por utilizar a Nintendo Store!");
+            break;
+
+          default:
+            System.out.println("Opção inválida!");
+        }
+
+      } catch (SQLException | RuntimeException e) {
+        System.out.println("Erro: " + e.getMessage());
+      }
+
+    } while (opcao != 0);
+
+    scanner.close();
+  }
+
+  // CADASTRAR CLIENTE
+  private static void cadastrarCliente() throws SQLException {
+
+    System.out.println("\n--- CADASTRO DE CLIENTE ---");
+
+    System.out.print("CPF: ");
+    String cpf = scanner.nextLine();
+
+    System.out.print("Nome: ");
+    String nome = scanner.nextLine();
+
+    System.out.print("Data de nascimento (AAAA-MM-DD): ");
+    LocalDate dataNascimento = LocalDate.parse(scanner.nextLine());
+
+    Cliente cliente = new Cliente(
+            nome,
+            cpf,
+            dataNascimento
+    );
+
+    dao.salvarCliente(cliente);
+  }
+
+  // CADASTRAR CONSOLE
+  private static void cadastrarConsole() throws SQLException {
+
+    System.out.println("\n--- CADASTRO DE CONSOLE ---");
+
+    System.out.print("Nome: ");
+    String nome = scanner.nextLine();
+
+    System.out.print("Preço base: ");
+    double preco = Double.parseDouble(scanner.nextLine());
+
+    System.out.print("Modelo: ");
+    String modelo = scanner.nextLine();
+
+    System.out.print("Armazenamento (GB): ");
+    int armazenamento = lerInteiro();
+
+    Console console = new Console(
+            nome,
+            preco,
+            modelo,
+            armazenamento
+    );
+
+    dao.salvarProduto(console);
+  }
+
+  // CADASTRAR JOGO
+  private static void cadastrarJogo() throws SQLException {
+
+    System.out.println("\n--- CADASTRO DE JOGO ---");
+
+    System.out.print("Nome: ");
+    String nome = scanner.nextLine();
+
+    System.out.print("Preço base: ");
+    double preco = Double.parseDouble(scanner.nextLine());
+
+    System.out.println("Gêneros disponíveis:");
+
     for (Genero genero : Genero.values()) {
-      System.out.println(genero + " -> " + genero.getDescricao());
+      System.out.println(genero.name());
     }
-    System.out.println("Leo (13 anos) pode jogar ANOS_16? " + ClassificacaoIndicativa.ANOS_16.permiteIdade(leo.calcularIdade()));
+
+    System.out.print("Gênero: ");
+    Genero genero = Genero.valueOf(scanner.nextLine().toUpperCase());
+
+    System.out.println("Classificações disponíveis:");
+
+    for (ClassificacaoIndicativa classificacao : ClassificacaoIndicativa.values()) {
+      System.out.println(classificacao.name());
+    }
+
+    System.out.print("Classificação: ");
+    ClassificacaoIndicativa classificacao =
+            ClassificacaoIndicativa.valueOf(scanner.nextLine().toUpperCase());
+
+    System.out.print("É digital? (S/N): ");
+    boolean digital = scanner.nextLine().equalsIgnoreCase("S");
+
+    Jogo jogo = new Jogo(
+            nome,
+            preco,
+            genero,
+            classificacao,
+            digital
+    );
+
+    dao.salvarProduto(jogo);
+  }
+
+  // CADASTRAR ACESSÓRIO
+  private static void cadastrarAcessorio() throws SQLException {
+
+    System.out.println("\n--- CADASTRO DE ACESSÓRIO ---");
+
+    System.out.print("Nome: ");
+    String nome = scanner.nextLine();
+
+    System.out.print("Preço base: ");
+    double preco = Double.parseDouble(scanner.nextLine());
+
+    System.out.print("Compatibilidade: ");
+    String compatibilidade = scanner.nextLine();
+
+    Acessorio acessorio = new Acessorio(
+            nome,
+            preco,
+            compatibilidade
+    );
+
+    dao.salvarProduto(acessorio);
+  }
+
+  // CADASTRAR PEDIDO
+  private static void cadastrarPedido() throws SQLException {
+
+    System.out.println("\n--- CADASTRO DE PEDIDO ---");
+
+    System.out.print("CPF do cliente: ");
+    String cpf = scanner.nextLine();
+
+    System.out.print("ID do produto: ");
+    int produtoId = lerInteiro();
+
+    System.out.print("Quantidade: ");
+    int quantidade = lerInteiro();
+
+    Cliente cliente = dao.buscarCliente(cpf);
+    Produto produto = dao.buscarProduto(produtoId);
+
+    Pedido pedido = new Pedido(
+            produto,
+            cliente,
+            quantidade
+    );
+
+    dao.salvarPedido(pedido);
+  }
+
+  private static int lerInteiro() {
+    return Integer.parseInt(scanner.nextLine());
   }
 }

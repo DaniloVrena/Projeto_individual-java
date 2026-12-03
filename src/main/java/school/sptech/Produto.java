@@ -13,6 +13,7 @@ public abstract class Produto {
 
   private String nome;
   private Double precoBase;
+  private Integer id;
 
   public Produto() {
   }
@@ -26,6 +27,14 @@ public abstract class Produto {
     }
     this.nome = nome;
     this.precoBase = precoBase;
+  }
+
+  public Integer getId() {
+    return id;
+  }
+
+  public void setId(Integer id) {
+    this.id = id;
   }
 
   // Cada subclasse implementa à sua maneira (POLIMORFISMO)
